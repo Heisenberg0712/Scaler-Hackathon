@@ -1,0 +1,12 @@
+.git
+.gitignore
+node_modules
+.next
+backend
+.env
+.env.local
+.env.*
+*.db
+*.sqlite3
+*.md
+pytest.ini

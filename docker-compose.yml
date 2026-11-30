@@ -1,0 +1,54 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/kaamsaathi.db}
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-kaamsaathi-docker-dev-secret-change-in-production}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      PUBLIC_SHOP_BASE_URL: ${PUBLIC_SHOP_BASE_URL:-http://localhost:3000}
+      # "auto" uses Sarvam AI when SARVAM_KEY/SARVAM_API_KEY is set, else pre-baked local Whisper + open-source stack.
+      STT_PROVIDER: ${STT_PROVIDER:-auto}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_CACHE_DIR: /app/models
+      WHISPER_PRELOAD: ${WHISPER_PRELOAD:-true}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-${SARVAM_KEY:-}}
+      SARVAM_KEY: ${SARVAM_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-transcribe}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v4-flash}
+      SARVAM_LLM_MODEL: ${SARVAM_LLM_MODEL:-sarvam-105b}
+      SARVAM_TRANSLATE_MODEL: ${SARVAM_TRANSLATE_MODEL:-sarvam-translate:v1}
+      SARVAM_API_BASE_URL: ${SARVAM_API_BASE_URL:-https://api.sarvam.ai}
+    volumes:
+      - kaamsaathi_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BACKEND_API_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    environment:
+      BACKEND_API_URL: http://backend:8000
+      NEXT_PUBLIC_API_URL: ""
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  kaamsaathi_data:
